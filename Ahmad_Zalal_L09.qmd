@@ -1,8 +1,11 @@
 ---
 title: "L09 Dates & Time"
 subtitle: "Data Science 1 with R (STAT 301-1)"
-author: "YOUR NAME"
-pagetitle: "L09 YOUR NAME"
+author: "Zalal Ahmad"
+pagetitle: "L09 Zalal Ahmad"
+date: today
+date-format: long
+
 
 format:
   html:
@@ -27,7 +30,7 @@ citation-location: margin
 
 To link to your github **repo**sitory, appropriately edit the example link below. Meaning replace `https://your-github-repo-url` with your github repo url. Suggest verifying the link works before submitting.
 
-[https://your-github-repo-url](https://your-github-repo-url)
+[Zalal Ahmad's GitHub Link](https://github.com/stat301-1-2025-fall/l09-dates-and-times-chinarlovar)
 
 :::
 
@@ -48,7 +51,8 @@ You should always begin by loading all necessary packages towards the beginning 
 #| label: load-pkgs
 
 # Loading package(s)
-
+library(tidyverse) 
+library(nycflights13)
 ```
 
 ## Datasets 
@@ -70,7 +74,7 @@ Might be helpful: [Quarto Dates](https://quarto.org/docs/reference/dates.html)
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+Please refer to the top of the HTML where it provides the published date.
 
 :::
 
@@ -89,7 +93,7 @@ ymd(c("2010-10-10", "bananas"))
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+If you parse a string that contains invalid dates, no arguments will be produced. That is, when you run the ymd function or attempt to parse the string, the function won't run and not even the valid dates won't be output.
 
 :::
 
@@ -99,7 +103,6 @@ Use the appropriate `lubridate` function to parse each of the following dates:
 
 ```{r}
 #| label: ex-02
-#| eval: false
 
 # dates to parse
 d1 <- "January 1, 2010"
@@ -112,7 +115,18 @@ d5 <- "12/30/14" # Dec 30, 2014
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+mdy(d1) 
+
+ymd(d2) 
+
+dmy(d3) 
+
+mdy(d4)
+
+mdy(d5)
+```
+
 
 :::
 
@@ -124,7 +138,11 @@ Compare `dep_time`, `sched_dep_time` and `dep_delay`. Are they consistent? Expla
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+flights |> 
+  select(dep_time, sched_dep_time, dep_delay)
+```
+
 
 :::
 

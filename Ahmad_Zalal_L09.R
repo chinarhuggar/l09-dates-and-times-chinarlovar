@@ -6,4 +6,6 @@
 
 # Exercises ----
 
-## Ex 1 ----
+## Ex 1 ---- 
+
+ymd(c("2010-10-10", "bananas"))
