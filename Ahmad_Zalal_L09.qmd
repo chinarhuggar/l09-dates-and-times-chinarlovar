@@ -28,8 +28,6 @@ citation-location: margin
 
 ## Github Repo Link
 
-To link to your github **repo**sitory, appropriately edit the example link below. Meaning replace `https://your-github-repo-url` with your github repo url. Suggest verifying the link works before submitting.
-
 [Zalal Ahmad's GitHub Link](https://github.com/stat301-1-2025-fall/l09-dates-and-times-chinarlovar)
 
 :::
@@ -53,6 +51,8 @@ You should always begin by loading all necessary packages towards the beginning 
 # Loading package(s)
 library(tidyverse) 
 library(nycflights13)
+library(tibble)
+library(lubridate)
 ```
 
 ## Datasets 
@@ -138,9 +138,27 @@ Compare `dep_time`, `sched_dep_time` and `dep_delay`. Are they consistent? Expla
 ::: {.callout-tip icon="false"}
 ## Solution
 
-```{r}
-flights |> 
-  select(dep_time, sched_dep_time, dep_delay)
+From the comparison table made below, it seems that the variables dep_time, sched_dep_time, and dep_delay are consistent. The actual minutes of delay matches up well with the difference in the departure time and scheduled departure time. The second code chunk shows that the mean of all the values, either 0 or 1 where 0 is if the equivalency is false and 1 if it is true, is very close to 1, meaning almost all the departure delay times calculated from the difference in the data's dep_time and sched_dep_time are equal to the departure delay times given by the data.
+
+```{r} 
+#| code-fold: true
+
+flights_check <- flights |>
+  mutate(
+    dep_time_mins = (dep_time %/% 100) * 60 + (dep_time %% 100),
+    sched_dep_time_mins = (sched_dep_time %/% 100) * 60 + (sched_dep_time %% 100),
+    dep_delay_calc = dep_time_mins - sched_dep_time_mins
+  ) |>
+  filter(!is.na(dep_delay), !is.na(dep_delay_calc))
+
+flights_check |> 
+  select(tailnum, dep_time_mins, sched_dep_time_mins, dep_delay, dep_delay_calc) |>
+  slice_head(n = 8) |>
+  knitr::kable()
+
+flights_check |>
+  summarize(consistent = mean(dep_delay == dep_delay_calc)) |> 
+  knitr::kable()
 ```
 
 
@@ -154,7 +172,34 @@ How does the average delay time change over the course of a day? Should you use 
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+From the data visualization below, we can see that as the day progresses from the start, 5AM, and until 6PM, the average departure delay increases significantly and plateaus for about an hour or two, then starts to go back down at the end of the day. This is likely due to airports having more flights later in the day, as most people do not try to fly out so early, so the airport plans accordingly when considering how to schedule their flights. 
+
+sched_dep_time represents when flights were planned to depart, so it reflects the intended time of day, independent of delay effects. dep_time would bias results because delayed flights would appear to depart later in the day.
+
+```{r}
+#| code-fold: true
+
+delay_by_day <- flights |>
+  mutate(
+    sched_hour = sched_dep_time %/% 100, 
+  ) |>
+  group_by(sched_hour) |>
+  summarise(avg_delay = mean(dep_delay, na.rm = TRUE)) 
+  
+delay_by_day |> 
+  knitr::kable()
+
+delay_by_day |>
+ggplot(aes(x = sched_hour, y = avg_delay)) +
+  geom_line(color = "purple") +
+  geom_point() +
+  labs(
+    title = "Average Departure Delay by Scheduled Hour",
+    x = "Scheduled Departure Hour",
+    y = "Average Departure Delay (min)"
+  )
+```
+
 
 :::
 
@@ -166,7 +211,27 @@ On what day of the week should you leave if you want to minimize the chance of a
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+According to the data exploration below, we see that Saturday has the least dep_delay, so it would be best to leave on Saturday. We can also take into account that Saturday also has the least flights, which can contribute to the smaller delays, however this doesn't change the answer as Saturday still has the smallest delay.
+
+```{r} 
+#| code-fold: true
+
+flights_delay_by_day <- flights |>
+  mutate(
+    date = make_date(year, month, day),
+    weekday = wday(date, label = TRUE, abbr = FALSE)
+  ) |>
+  group_by(weekday) |>
+  summarise(
+    avg_dep_delay = mean(dep_delay, na.rm = TRUE),
+    n = n()
+  ) |>
+  arrange(avg_dep_delay)
+
+flights_delay_by_day |> 
+  knitr::kable()
+```
+
 
 :::
 
@@ -182,7 +247,19 @@ Create a tibble with 3 variables containing the following:
 ::: {.callout-tip icon="false"}
 ## Solution
 
-YOUR SOLUTION HERE
+```{r}
+#| code-fold: true
+
+tibble <- tibble(
+  month = month.name,  # 12 month names
+  first_day = seq(ymd("2025-01-01"), ymd("2025-12-01"), by = "1 month"),
+  weekday = weekdays(seq(ymd("2025-01-01"), ymd("2025-12-01"), by = "1 month"))
+)
+
+tibble |> 
+  knitr::kable()
+```
+
 
 :::
 
