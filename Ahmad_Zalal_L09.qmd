@@ -143,10 +143,10 @@ Compare `dep_time`, `sched_dep_time` and `dep_delay`. Are they consistent? Expla
 ::: {.callout-tip icon="false"}
 ## Solution
 
-From the comparison table made below, it seems that the variables dep_time, sched_dep_time, and dep_delay are consistent. The actual minutes of delay matches up well with the difference in the departure time and scheduled departure time. The second code chunk shows that the mean of all the values, either 0 or 1 where 0 is if the equivalency is false and 1 if it is true, is very close to 1, meaning almost all the departure delay times calculated from the difference in the data's dep_time and sched_dep_time are equal to the departure delay times given by the data.
+From the comparison table made below, it *seems*  that the variables dep_time, sched_dep_time, and dep_delay are consistent. The actual minutes of delay matches up well with the difference in the departure time and scheduled departure time,. The second code chunk shows that the mean of all the values, either 0 or 1 where 0 is if the equivalency is false and 1 if it is true, is very close to 1, meaning almost all the departure delay times calculated from the difference in the data's dep_time and sched_dep_time are equal to the departure delay times given by the data. However, because it is not equal to 1, it is not consistent. The last code chunk shows there are 1207 disparaties i.e. instances of the calculated dep delay not matching the actual dep delay. This could be because some flights that are departing after midnight but scheduled before midnight are not treated properly. i.e. this method calculates dep - sched dep as 30 − 1425 when it's really positive 45 minutes delay. The second code chunk fixes this error as it is shown there are 0 disparaties and a consistency of 1.
 
-```{r} 
-#| code-fold: true
+```{r}
+#| code-fold: TRUE
 
 flights_check <- flights |>
   mutate(
@@ -163,6 +163,47 @@ flights_check |>
 
 flights_check |>
   summarize(consistent = mean(dep_delay == dep_delay_calc)) |> 
+  knitr::kable() 
+
+flights_check |>
+  summarize(disparities = sum(dep_delay != dep_delay_calc)) |>
+  knitr::kable()
+```
+
+
+```{r}
+#| code-fold: TRUE
+
+make_datetime_100 <- function(year, month, day, time) {
+  make_datetime(year, month, day, time %/% 100, time %% 100)
+}
+
+flights_dt <- flights |> 
+  filter(!is.na(dep_time), !is.na(arr_time)) |> 
+  mutate(
+    dep_time = make_datetime_100(year, month, day, dep_time),
+    sched_dep_time = make_datetime_100(year, month, day, sched_dep_time), 
+    dep_time_fixed = if_else(dep_delay > 0 & dep_time < sched_dep_time,
+                             # add a day if departed next day
+                             dep_time + days(1),
+                             dep_time,
+                             ),
+    delay_time_calculated = dep_time_fixed - sched_dep_time, 
+    dep_delay = dminutes(dep_delay), 
+    check = delay_time_calculated == dep_delay,
+    .keep = "used"
+  ) 
+
+flights_dt |> 
+  slice_head(n = 10) |>
+  knitr::kable()
+
+flights_dt |>
+  summarize(consistent = mean(dep_delay == delay_time_calculated)) |> 
+  knitr::kable() 
+
+flights_dt |>
+  summarize(disparities = sum(dep_delay != delay_time_calculated)) |>
   knitr::kable()
 ```
 
@@ -182,7 +223,6 @@ From the data visualization below, we can see that as the day progresses from th
 sched_dep_time represents when flights were planned to depart, so it reflects the intended time of day, independent of delay effects. dep_time would bias results because delayed flights would appear to depart later in the day.
 
 ```{r}
-#| code-fold: true
 
 delay_by_day <- flights |>
   mutate(
@@ -219,7 +259,6 @@ On what day of the week should you leave if you want to minimize the chance of a
 According to the data exploration below, we see that Saturday has the least dep_delay, so it would be best to leave on Saturday. We can also take into account that Saturday also has the least flights, which can contribute to the smaller delays, however this doesn't change the answer as Saturday still has the smallest delay.
 
 ```{r} 
-#| code-fold: true
 
 flights_delay_by_day <- flights |>
   mutate(
@@ -253,7 +292,6 @@ Create a tibble with 3 variables containing the following:
 ## Solution
 
 ```{r}
-#| code-fold: true
 
 tibble <- tibble(
   month = month.name,  # 12 month names
@@ -290,9 +328,8 @@ Use the `tinder_data` file in the `data/` subdirectory to complete the following
 
 According to the plot for age_current (current age of users on Tinder), we see that the majority of users tend to be between 25 and 35. As for age_joined, the majority of the users tend to be between 20-30. A difference one can notice between the two plots is that the data is more "to the left" i.e. the set of ages in age_joined tend to be younger than the set of ages in age_current. This is an obvious result as users age after they join the app.
 
-I believe age_current is a more accurate representation because it represents their age at the current moment i.e. after using the app for a while. age_joined isn't really the user's age when we're considering the aftermath of usage, so it wouldn't be as accurate.
+I believe age_current is a more accurate representation because it represents their age at the current moment i.e. after using the app for a while age_joined isn't really the user's age when we're considering the aftermath of usage, so it wouldn't be as accurate.
 ```{r} 
-#| code-fold: true 
 
 tinder_data <- tinder_data |>
   mutate(
@@ -333,7 +370,6 @@ For the case study above, convert the variables you created (`age_current` or `a
 The distribution using the new binned variables is pretty much similar to the previoius distributions. My conclusions from the previous analysis matches up with this new binned variable analysis as the binned variables show the more left, i.e. younger, set of users in age_joined. With these bar charts, we can use their count for specific bin to show that age_current has an older set of values, which makes sense as people have aged since they joined the app.
 
 ```{r} 
-#| code-fold: true
 
 tinder_data <- tinder_data |>
   mutate(
